@@ -1,0 +1,873 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #000;
+    overflow: hidden;
+    font-family: 'Courier New', monospace;
+}
+
+/* Vinheta cinematográfica — CSS puro, sem custo no pipeline WebGL */
+#vinheta {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    background: radial-gradient(
+        ellipse at center,
+        transparent 52%,
+        rgba(0, 0, 0, 0.55) 80%,
+        rgba(0, 0, 0, 0.82) 100%
+    );
+}
+
+#damage-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 55;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(255, 0, 0, 0.18) 0%,
+        rgba(255, 0, 0, 0.62) 100%
+    );
+    opacity: 0;
+}
+
+#damage-flash.ativo {
+    animation: damage-flash-anim 0.50s ease-out forwards;
+}
+
+@keyframes damage-flash-anim {
+    0%   { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+#fade-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 800;
+    transition: opacity 0.30s ease;
+}
+
+#fade-overlay.escuro {
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* Números de dano flutuantes */
+.dano-flutuante {
+    position: fixed;
+    pointer-events: none;
+    z-index: 200;
+    color: #FF4444;
+    font-size: 21px;
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 10px #FF0000, 1px 1px 0 #000;
+    transform: translate(-50%, -50%);
+    animation: dano-float 0.85s ease-out forwards;
+    user-select: none;
+}
+
+@keyframes dano-float {
+    0%   { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    35%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -230%) scale(0.75); }
+}
+
+#canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+#ui {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: white;
+}
+
+#titulo {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffdd00;
+    text-shadow: 2px 2px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
+    letter-spacing: 4px;
+}
+
+#controlos {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.8;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#luzes {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.9;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#luz1, #luz2, #luz3 {
+    transition: color 0.2s;
+}
+
+#luz1.ativa, #luz2.ativa, #luz3.ativa {
+    color: #00ff88;
+}
+
+#luz1.inativa, #luz2.inativa, #luz3.inativa {
+    color: #ff4444;
+}
+
+#camara-info {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffdd00;
+}
+
+/* ── MODO MENU: esconde toda a UI do jogo ─────────────────── */
+#ui.menu-mode > * {
+    display: none !important;
+}
+
+/* ── MENU PRINCIPAL ───────────────────────────────────────── */
+#menu {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 52px;
+    background: rgba(5, 0, 15, 0.80);
+    backdrop-filter: blur(3px);
+    transition: opacity 0.5s ease;
+    pointer-events: auto;
+}
+
+#menu.escondido {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#menu-titulo-wrapper {
+    text-align: center;
+}
+
+#menu-titulo {
+    font-family: 'Courier New', monospace;
+    font-size: 76px;
+    font-weight: 900;
+    letter-spacing: 10px;
+    color: #FF00CC;
+    text-shadow:
+        0 0 10px #FF00CC,
+        0 0 30px #FF00CC,
+        0 0 60px #AA0088,
+        0 0 100px #660055;
+    animation: pulso-titulo 2.4s ease-in-out infinite alternate;
+    margin: 0;
+}
+
+#menu-subtitulo {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    letter-spacing: 5px;
+    color: #00FFCC;
+    text-shadow: 0 0 8px #00FFCC;
+    margin-top: 10px;
+    opacity: 0.8;
+}
+
+@keyframes pulso-titulo {
+    from {
+        text-shadow:
+            0 0 10px #FF00CC,
+            0 0 30px #FF00CC,
+            0 0 60px #AA0088;
+    }
+    to {
+        text-shadow:
+            0 0 20px #FF44DD,
+            0 0 50px #FF44DD,
+            0 0 100px #CC00AA,
+            0 0 160px #880066;
+    }
+}
+
+#menu-botoes {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+}
+
+.menu-btn {
+    background: transparent;
+    border: 2px solid #FF00CC;
+    color: #FF00CC;
+    font-family: 'Courier New', monospace;
+    font-size: 17px;
+    font-weight: bold;
+    letter-spacing: 5px;
+    padding: 14px 52px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-shadow: 0 0 8px #FF00CC;
+    box-shadow:
+        0 0 12px rgba(255, 0, 204, 0.25),
+        inset 0 0 10px rgba(255, 0, 204, 0.04);
+    min-width: 300px;
+}
+
+.menu-btn:hover {
+    background: rgba(255, 0, 204, 0.14);
+    border-color: #FF66EE;
+    color: #FF88EE;
+    box-shadow:
+        0 0 28px rgba(255, 0, 204, 0.55),
+        inset 0 0 16px rgba(255, 0, 204, 0.10);
+    text-shadow: 0 0 14px #FF00CC, 0 0 28px #FF00CC;
+    transform: scale(1.04);
+}
+
+.menu-btn:active {
+    transform: scale(0.97);
+    background: rgba(255, 0, 204, 0.28);
+}
+
+/* ── OVERLAYS (Controlos / Créditos) ─────────────────────── */
+.menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 0, 20, 0.92);
+    backdrop-filter: blur(5px);
+    pointer-events: auto;
+}
+
+.menu-overlay.hidden {
+    display: none;
+}
+
+.menu-overlay-box {
+    border: 1px solid rgba(255, 0, 204, 0.6);
+    padding: 44px 60px;
+    text-align: center;
+    background: rgba(10, 0, 25, 0.97);
+    box-shadow:
+        0 0 50px rgba(255, 0, 204, 0.20),
+        inset 0 0 30px rgba(255, 0, 204, 0.04);
+    min-width: 400px;
+    max-width: 560px;
+}
+
+.overlay-titulo {
+    font-family: 'Courier New', monospace;
+    font-size: 26px;
+    letter-spacing: 7px;
+    color: #FF00CC;
+    text-shadow: 0 0 14px #FF00CC;
+    margin: 0 0 28px 0;
+}
+
+.overlay-corpo {
+    margin-bottom: 32px;
+    line-height: 2.4;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.85);
+    font-family: 'Courier New', monospace;
+}
+
+.overlay-corpo kbd {
+    background: rgba(255, 0, 204, 0.12);
+    border: 1px solid rgba(255, 0, 204, 0.35);
+    padding: 2px 8px;
+    border-radius: 3px;
+    color: #FF99EE;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.btn-voltar {
+    min-width: 200px;
+    font-size: 14px;
+    padding: 11px 36px;
+    border-color: #00FFCC;
+    color: #00FFCC;
+    text-shadow: 0 0 8px #00FFCC;
+    box-shadow: 0 0 10px rgba(0, 255, 204, 0.18);
+}
+
+.btn-voltar:hover {
+    background: rgba(0, 255, 204, 0.13);
+    border-color: #55FFD8;
+    color: #88FFE8;
+    box-shadow: 0 0 26px rgba(0, 255, 204, 0.45);
+    text-shadow: 0 0 14px #00FFCC, 0 0 28px #00FFCC;
+}
+
+.credito-label {
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: #00FFCC;
+    text-shadow: 0 0 7px #00FFCC;
+    margin: 0;
+}
+
+.credito-nome {
+    color: rgba(255, 255, 255, 0.90);
+    font-size: 16px;
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+/* ── HUD do jogo ──────────────────────────────────────────── */
+#hud-top {
+    position: absolute;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+}
+
+#hud-vidas {
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: #FF4466;
+    text-shadow: 0 0 10px #FF2244, 0 0 20px #FF0033;
+}
+
+#hud-nivel {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: #00FFCC;
+    text-shadow: 0 0 8px #00FFCC;
+}
+
+#hud-objetivo {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #FFDD00;
+    text-shadow: 0 0 8px #FFAA00;
+    text-align: center;
+    max-width: 440px;
+    opacity: 0.88;
+}
+
+/* ── Overlays do jogo ─────────────────────────────────────── */
+.overlay-full {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 0, 18, 0.88);
+    backdrop-filter: blur(5px);
+    pointer-events: auto;
+}
+
+.overlay-full.hidden {
+    display: none;
+}
+
+.overlay-badge {
+    font-family: 'Courier New', monospace;
+    font-size: 68px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: #FF00CC;
+    text-shadow: 0 0 20px #FF00CC, 0 0 55px #AA0088;
+    animation: pulso-titulo 0.9s ease-in-out infinite alternate;
+    text-align: center;
+}
+
+.overlay-box-upgrade {
+    border: 1px solid rgba(255, 0, 204, 0.45);
+    padding: 44px 58px;
+    background: rgba(8, 0, 22, 0.98);
+    box-shadow: 0 0 55px rgba(255, 0, 204, 0.18);
+    text-align: center;
+    min-width: 480px;
+    max-width: 600px;
+}
+
+.overlay-desc {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 16px 0 0 0;
+}
+
+#upgrade-opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.upgrade-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 0, 204, 0.30);
+    padding: 16px 24px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+}
+
+.upgrade-btn:hover {
+    background: rgba(255, 0, 204, 0.11);
+    border-color: #FF00CC;
+    box-shadow: 0 0 18px rgba(255, 0, 204, 0.28);
+}
+
+.upg-label {
+    font-family: 'Courier New', monospace;
+    font-size: 15px;
+    font-weight: bold;
+    color: #FF88EE;
+    letter-spacing: 2px;
+}
+
+.upg-desc {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.52);
+    letter-spacing: 1px;
+}
+
+/* ── Botão saltar nível (apresentação) ────────────────────── */
+#btn-saltar-nivel {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 255, 204, 0.10);
+    border: 1px solid rgba(0, 255, 204, 0.45);
+    color: #00FFCC;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 8px 22px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.18s ease;
+    text-shadow: 0 0 8px #00FFCC;
+}
+
+#btn-saltar-nivel:hover {
+    background: rgba(0, 255, 204, 0.22);
+    box-shadow: 0 0 18px rgba(0, 255, 204, 0.40);
+}
+
+/* ── Boss HP Bar ───────────────────────────────────────────── */
+#boss-bar {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 360px;
+    z-index: 80;
+    pointer-events: none;
+    text-align: center;
+}
+
+#boss-bar.hidden {
+    display: none;
+}
+
+#boss-bar-nome {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 5px;
+    color: #FF00CC;
+    text-shadow: 0 0 10px #FF00CC;
+    margin-bottom: 6px;
+}
+
+#boss-bar-track {
+    width: 100%;
+    height: 10px;
+    background: rgba(255, 0, 204, 0.10);
+    border: 1px solid rgba(255, 0, 204, 0.45);
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: 0 0 14px rgba(255, 0, 204, 0.22);
+}
+
+#boss-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #AA0077, #FF00CC, #FF66EE);
+    border-radius: 2px;
+    transition: width 0.25s ease;
+    box-shadow: 0 0 8px #FF00CC;
+}
+
+/* Pulso vermelho quando boss está crítico (< 30 % HP) */
+#boss-bar.boss-critico #boss-bar-fill {
+    background: linear-gradient(90deg, #880000, #FF2200, #FF6644);
+    box-shadow: 0 0 12px #FF2200;
+    animation: boss-critico-pulso 0.55s ease-in-out infinite alternate;
+}
+
+#boss-bar.boss-critico #boss-bar-nome {
+    color: #FF4422;
+    text-shadow: 0 0 12px #FF2200;
+    animation: boss-critico-pulso-nome 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes boss-critico-pulso {
+    from { opacity: 0.72; }
+    to   { opacity: 1.00; }
+}
+
+@keyframes boss-critico-pulso-nome {
+    from { text-shadow: 0 0 8px #FF2200; }
+    to   { text-shadow: 0 0 20px #FF4400, 0 0 40px #FF2200; }
+}
+
+/* ── Pontuação e Timer no HUD ──────────────────────────────── */
+#hud-info-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+#hud-score {
+    font-family: 'Courier New', monospace;
+    font-size: 20px;
+    letter-spacing: 4px;
+    color: #FFDD00;
+    text-shadow: 0 0 8px #FFAA00, 0 0 20px #FF8800;
+}
+
+#hud-timer {
+    font-family: 'Courier New', monospace;
+    font-size: 18px;
+    letter-spacing: 4px;
+    color: #AAFFCC;
+    text-shadow: 0 0 8px #00FFAA;
+    min-height: 24px;
+}
+
+#hud-timer.timer-aviso {
+    color: #FF4444;
+    text-shadow: 0 0 10px #FF0000, 0 0 24px #FF0000;
+    animation: timer-blink 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes timer-blink {
+    from { opacity: 0.65; }
+    to   { opacity: 1.00; }
+}
+
+/* ── Indicador de escudo ──────────────────────────────────── */
+#hud-escudo {
+    font-size: 17px;
+    color: #44AAFF;
+    text-shadow: 0 0 10px #0088FF, 0 0 22px #0044FF;
+    animation: escudo-pulse 1.8s ease-in-out infinite alternate;
+}
+
+#hud-escudo.hidden { display: none; }
+
+@keyframes escudo-pulse {
+    from { text-shadow: 0 0 6px #0088FF; }
+    to   { text-shadow: 0 0 16px #44AAFF, 0 0 30px #0066FF; }
+}
+
+/* ── Score nos overlays de Game Over / Vitória ────────────── */
+.overlay-score {
+    font-family: 'Courier New', monospace;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 10px 0 0 0;
+}
+
+.overlay-hs {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(255, 220, 0, 0.70);
+}
+
+/* ── Minimap ──────────────────────────────────────────────── */
+#minimapa-wrapper {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    pointer-events: none;
+}
+
+.minimapa-label {
+    font-family: 'Courier New', monospace;
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: rgba(160, 120, 220, 0.65);
+    text-align: center;
+    margin-bottom: 3px;
+}
+
+#minimapa {
+    display: block;
+    border: 1px solid rgba(160, 80, 220, 0.40);
+    border-radius: 2px;
+    image-rendering: pixelated;
+    background: #080012;
+    box-shadow: 0 0 10px rgba(100, 0, 200, 0.25);
+    opacity: 0.88;
+}
+
+/* ── Menu de Pausa ────────────────────────────────────────── */
+#pausa-opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.pausa-btn {
+    min-width: 280px;
+    font-size: 14px;
+    padding: 12px 32px;
+    letter-spacing: 4px;
+}
+
+.pausa-hint {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.28);
+    margin-top: 20px;
+}
+
+/* ── Definições ───────────────────────────────────────────── */
+#overlay-definicoes {
+    z-index: 600;
+}
+
+.settings-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 28px;
+    text-align: left;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.setting-label {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: rgba(255, 255, 255, 0.75);
+    min-width: 90px;
+}
+
+.setting-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.setting-val {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: #FF88EE;
+    min-width: 28px;
+    text-align: right;
+}
+
+/* Range slider */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 160px;
+    height: 4px;
+    background: rgba(255, 0, 204, 0.25);
+    border-radius: 2px;
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #FF00CC;
+    box-shadow: 0 0 6px #FF00CC;
+    cursor: pointer;
+}
+
+/* Toggle switch */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 22px;
+    cursor: pointer;
+}
+
+.toggle-switch input { display: none; }
+
+.toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 0, 204, 0.15);
+    border: 1px solid rgba(255, 0, 204, 0.40);
+    border-radius: 22px;
+    transition: all 0.2s ease;
+}
+
+.toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 2px;
+    top: 2px;
+    background: rgba(255, 0, 204, 0.50);
+    border-radius: 50%;
+    transition: all 0.2s ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background: rgba(255, 0, 204, 0.25);
+    border-color: #FF00CC;
+    box-shadow: 0 0 8px rgba(255, 0, 204, 0.40);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(22px);
+    background: #FF00CC;
+    box-shadow: 0 0 6px #FF00CC;
+}
+
+/* ── 1v1 Split-Screen ─────────────────────────────────────── */
+#hud-p1-1v1 {
+    position: fixed;
+    top: 14px;
+    left: 18px;
+    z-index: 80;
+    pointer-events: none;
+    text-align: left;
+}
+
+#hud-p2-1v1 {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    z-index: 80;
+    pointer-events: none;
+    text-align: right;
+}
+
+#hud-p1-1v1.hidden,
+#hud-p2-1v1.hidden {
+    display: none;
+}
+
+.hud-1v1-nome {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: rgba(255, 255, 255, 0.60);
+    margin-bottom: 4px;
+}
+
+.hud-1v1-vidas {
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: #FF4466;
+    text-shadow: 0 0 10px #FF2244, 0 0 20px #FF0033;
+    margin-bottom: 4px;
+}
+
+.hud-1v1-controlos {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.30);
+}
+
+/* Linha separadora central */
+#separador-1v1 {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 100vh;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255, 0, 204, 0.55) 15%,
+        rgba(255, 0, 204, 0.80) 50%,
+        rgba(255, 0, 204, 0.55) 85%,
+        transparent 100%
+    );
+    box-shadow: 0 0 14px rgba(255, 0, 204, 0.55), 0 0 30px rgba(255, 0, 204, 0.22);
+    z-index: 75;
+    pointer-events: none;
+}
+
+#separador-1v1.hidden { display: none; }
+
+/* Esconder elementos do HUD principal em modo 1v1 */
+.hidden-1v1 { display: none !important; }

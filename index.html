@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bomberman 3D - Computação Gráfica</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.176.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.176.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="vinheta"></div>
+    <div id="damage-flash"></div>
+    <div id="fade-overlay"></div>
+
+    <!-- ── MENU PRINCIPAL ─────────────────────────────────────── -->
+    <div id="menu">
+        <div id="menu-titulo-wrapper">
+            <h1 id="menu-titulo">BOMBERMAN 3D</h1>
+            <p id="menu-subtitulo">Computação Gráfica &nbsp;·&nbsp; UTAD 2025/2026</p>
+        </div>
+        <div id="menu-botoes">
+            <button class="menu-btn" id="btn-jogar">&#9654;&nbsp; JOGAR</button>
+            <button class="menu-btn" id="btn-1v1">&#9876;&nbsp; 1v1 DUELO</button>
+            <button class="menu-btn" id="btn-controlos">&#9881;&nbsp; CONTROLOS</button>
+            <button class="menu-btn" id="btn-definicoes">&#9965;&nbsp; DEFINIÇÕES</button>
+            <button class="menu-btn" id="btn-creditos">&#9733;&nbsp; CRÉDITOS</button>
+        </div>
+    </div>
+
+    <!-- ── OVERLAY: CONTROLOS ──────────────────────────────────── -->
+    <div id="menu-overlay-controlos" class="menu-overlay hidden">
+        <div class="menu-overlay-box">
+            <h2 class="overlay-titulo">CONTROLOS</h2>
+            <div class="overlay-corpo">
+                <p><kbd>W A S D</kbd> ou <kbd>↑ ← ↓ →</kbd> — Mover</p>
+                <p><kbd>Espaço</kbd> — Colocar Bomba</p>
+                <p><kbd>E</kbd> — Detonar Bomba RC (upgrade)</p>
+                <p><kbd>Esc</kbd> — Pausa</p>
+                <p><kbd>C</kbd> — Alternar Câmara</p>
+                <p><kbd>1</kbd> — Luz Ambiente</p>
+                <p><kbd>2</kbd> — Luz Direcional</p>
+                <p><kbd>3</kbd> — Luz de Ponto</p>
+                <p><kbd>R</kbd> — Reiniciar Mapa</p>
+            </div>
+            <button class="menu-btn btn-voltar" id="btn-voltar-controlos">&#8592; VOLTAR</button>
+        </div>
+    </div>
+
+    <!-- ── OVERLAY: CRÉDITOS ───────────────────────────────────── -->
+    <div id="menu-overlay-creditos" class="menu-overlay hidden">
+        <div class="menu-overlay-box">
+            <h2 class="overlay-titulo">CRÉDITOS</h2>
+            <div class="overlay-corpo">
+                <p class="credito-label">Desenvolvimento</p>
+                <p class="credito-nome">Adriano Ribeiro</p>
+                <p class="credito-nome">Rodrigo</p>
+                <br>
+                <p class="credito-label">Tecnologia</p>
+                <p class="credito-nome">Three.js &nbsp;·&nbsp; WebGL</p>
+                <br>
+                <p class="credito-label">Unidade Curricular</p>
+                <p class="credito-nome">Computação Gráfica</p>
+                <p class="credito-nome">UTAD &nbsp;·&nbsp; 2025 / 2026</p>
+            </div>
+            <button class="menu-btn btn-voltar" id="btn-voltar-creditos">&#8592; VOLTAR</button>
+        </div>
+    </div>
+
+    <!-- ── OVERLAY: DEFINIÇÕES ─────────────────────────────────── -->
+    <div id="overlay-definicoes" class="menu-overlay hidden">
+        <div class="menu-overlay-box">
+            <h2 class="overlay-titulo">DEFINIÇÕES</h2>
+            <div class="overlay-corpo settings-corpo">
+                <div class="setting-row">
+                    <label class="setting-label">VOLUME</label>
+                    <div class="setting-control">
+                        <input type="range" id="settings-volume" min="0" max="100" value="55">
+                        <span id="settings-volume-val" class="setting-val">55</span>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <label class="setting-label">BLOOM</label>
+                    <div class="setting-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="settings-bloom" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <label class="setting-label">SOMBRAS</label>
+                    <div class="setting-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="settings-sombras" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <button class="menu-btn btn-voltar" id="btn-voltar-definicoes">&#8592; VOLTAR</button>
+        </div>
+    </div>
+
+    <!-- ── OVERLAYS DO JOGO ───────────────────────────────────── -->
+    <div id="overlay-nivel-inicio" class="overlay-full hidden">
+        <div class="overlay-badge" id="overlay-nivel-texto">NÍVEL 1</div>
+    </div>
+    <div id="overlay-nivel-completo" class="overlay-full hidden">
+        <div class="overlay-badge" style="color:#00FFCC;text-shadow:0 0 20px #00FFCC,0 0 50px #00AA88">NÍVEL COMPLETO!</div>
+    </div>
+    <div id="overlay-upgrade" class="overlay-full hidden">
+        <div class="overlay-box-upgrade">
+            <h2 class="overlay-titulo">ESCOLHE UM UPGRADE</h2>
+            <div id="upgrade-opcoes"></div>
+        </div>
+    </div>
+    <div id="overlay-game-over" class="overlay-full hidden">
+        <div class="overlay-box-upgrade">
+            <h2 class="overlay-titulo" style="color:#FF4444;text-shadow:0 0 20px #FF0000">GAME OVER</h2>
+            <p class="overlay-desc">O Bomberman não conseguiu desta vez...</p>
+            <p id="gameover-score" class="overlay-score">PONTUAÇÃO: 0000000</p>
+            <p id="gameover-hs"    class="overlay-score overlay-hs">RECORDE: 0000000</p>
+            <button class="menu-btn" id="btn-retry" style="margin-top:28px">&#8635; TENTAR DE NOVO</button>
+        </div>
+    </div>
+    <div id="overlay-vitoria" class="overlay-full hidden">
+        <div class="overlay-box-upgrade">
+            <h2 class="overlay-titulo" style="color:#FFDD00;text-shadow:0 0 25px #FFAA00,0 0 60px #FF8800">VITÓRIA!</h2>
+            <p class="overlay-desc">O Rei do Caos foi derrotado!</p>
+            <p id="vitoria-score" class="overlay-score" style="color:#FFDD00;text-shadow:0 0 10px #FFAA00">PONTUAÇÃO FINAL: 0000000</p>
+            <p id="vitoria-hs"    class="overlay-score overlay-hs">RECORDE: 0000000</p>
+            <button class="menu-btn" id="btn-menu-vitoria" style="margin-top:28px">&#8617; MENU PRINCIPAL</button>
+        </div>
+    </div>
+
+    <!-- ── OVERLAY: PAUSA ──────────────────────────────────────── -->
+    <div id="overlay-pausa" class="overlay-full hidden" style="z-index:500">
+        <div class="overlay-box-upgrade">
+            <h2 class="overlay-titulo">PAUSA</h2>
+            <div id="pausa-opcoes">
+                <button class="menu-btn pausa-btn" id="btn-continuar">&#9654; CONTINUAR</button>
+                <button class="menu-btn pausa-btn" id="btn-pausa-reiniciar">&#8635; REINICIAR NÍVEL</button>
+                <button class="menu-btn pausa-btn" id="btn-pausa-definicoes">&#9965; DEFINIÇÕES</button>
+                <button class="menu-btn pausa-btn" id="btn-pausa-menu">&#8617; MENU PRINCIPAL</button>
+            </div>
+            <p class="pausa-hint">Esc para continuar</p>
+        </div>
+    </div>
+
+    <!-- ── BOSS HP BAR ──────────────────────────────────────── -->
+    <div id="boss-bar" class="hidden">
+        <div id="boss-bar-nome">BOSS</div>
+        <div id="boss-bar-track">
+            <div id="boss-bar-fill"></div>
+        </div>
+    </div>
+
+    <!-- ── UI DO JOGO (escondida até o jogo começar) ──────────── -->
+    <div id="ui" class="menu-mode">
+        <!-- Minimap canto superior esquerdo -->
+        <div id="minimapa-wrapper">
+            <div class="minimapa-label">MAPA</div>
+            <canvas id="minimapa" width="164" height="132"></canvas>
+        </div>
+
+        <!-- HUD central topo -->
+        <div id="hud-top">
+            <span id="hud-timer"></span>
+            <span id="hud-vidas">&#10084;&#10084;&#10084;</span>
+            <div id="hud-info-row">
+                <span id="hud-nivel">NÍVEL 1 / 5</span>
+                <span id="hud-escudo" class="hidden">&#128737;</span>
+                <span id="hud-rc" class="hidden" style="font-size:11px;color:#FF8844;letter-spacing:1px;">&#128225; RC</span>
+            </div>
+            <span id="hud-score">0000000</span>
+            <span id="hud-objetivo"></span>
+            <span id="hud-inimigos" style="font-size:13px;opacity:0.85;margin-top:2px;"></span>
+        </div>
+
+        <div id="titulo">Bomberman 3D</div>
+        <div id="controlos">
+            <b>Controlos:</b><br>
+            W A S D — Mover<br>
+            Espaço — Bomba<br>
+            E — Bomba RC<br>
+            Esc — Pausa<br>
+            C — Câmara<br>
+            1 2 3 — Luzes<br>
+            R — Reiniciar<br>
+            N — Próximo Nível
+        </div>
+        <div id="luzes">
+            <b>Luzes:</b><br>
+            <span id="luz1">&#9679; Ambiente</span><br>
+            <span id="luz2">&#9679; Direcional</span><br>
+            <span id="luz3">&#9679; Ponto</span>
+        </div>
+        <div id="camara-info">Câmara: Perspetiva</div>
+        <button id="btn-saltar-nivel" onclick="window.__saltarNivel && window.__saltarNivel()">&#8594; Próximo Nível (N)</button>
+    </div>
+
+    <!-- ── HUD SPLIT-SCREEN 1v1 ───────────────────────────────── -->
+    <div id="hud-p1-1v1" class="hidden">
+        <div class="hud-1v1-nome">⬛ JOGADOR 1</div>
+        <div id="hud-1v1-vidas-p1" class="hud-1v1-vidas">❤❤❤</div>
+        <div class="hud-1v1-controlos">WASD · ESPAÇO</div>
+    </div>
+    <div id="hud-p2-1v1" class="hidden">
+        <div class="hud-1v1-nome">🟥 JOGADOR 2</div>
+        <div id="hud-1v1-vidas-p2" class="hud-1v1-vidas">❤❤❤</div>
+        <div class="hud-1v1-controlos">↑↓←→ · ENTER</div>
+    </div>
+    <div id="separador-1v1" class="hidden"></div>
+
+    <!-- ── OVERLAY FIM DUELO ──────────────────────────────────── -->
+    <div id="overlay-1v1-fim" class="overlay-full hidden">
+        <div class="overlay-box-upgrade">
+            <h2 id="overlay-1v1-txt" class="overlay-titulo" style="color:#FFDD00;text-shadow:0 0 20px #FFAA00,0 0 50px #FF8800;font-size:30px;">🎉 JOGADOR 1 VENCE!</h2>
+            <p class="overlay-desc" style="margin-top:12px;">Bem jogado!</p>
+            <div style="display:flex;gap:16px;justify-content:center;margin-top:28px;">
+                <button class="menu-btn" id="btn-1v1-revanche" style="min-width:200px;font-size:14px;padding:12px 28px;">&#8635; REVANCHE</button>
+                <button class="menu-btn btn-voltar" id="btn-1v1-menu" style="min-width:200px;font-size:14px;padding:12px 28px;">&#8617; MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
